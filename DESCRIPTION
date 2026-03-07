@@ -1,0 +1,29 @@
+Package: LiST
+Title: Linear Score Tests
+Version: 0.0.3
+Author: Zachary McCaw [aut, cre]
+Maintainer: Zachary McCaw <zmccaw@g.harvard.edu>
+Authors@R:
+    person(given = "Zachary",
+           family = "McCaw",
+           role = c("aut", "cre"),
+           email = "zmccaw@g.harvard.edu",
+           comment = c(ORCID = "0000-0002-2006-9828"))
+Description: Implementation of score tests for linear models. 
+Depends: R (>= 3.4.0)
+License: GPL-2
+Encoding: UTF-8
+LinkingTo:
+    Rcpp,
+    RcppArmadillo
+Imports:
+    CompQuadForm,
+    methods,
+    Rcpp,
+    stats
+RoxygenNote: 7.3.3
+Suggests:
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0)
+VignetteBuilder: knitr

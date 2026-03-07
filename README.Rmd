@@ -1,0 +1,15 @@
+---
+output: 
+  github_document
+---
+
+# LiST: Linear Model Score Tests
+
+Zachary R. McCaw <br>
+Updated: 2026-03-06
+
+[![R-CMD-check](https://github.com/zrmacc/LiST/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/zrmacc/LiST/actions/workflows/R-CMD-check.yaml)
+
+## Package Vignette
+```{r,child='vignettes/LiST.Rmd'}
+```
