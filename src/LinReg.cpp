@@ -63,14 +63,8 @@ Rcpp::List FitWLS(
   const int p = static_cast<int>(x.n_cols);
 
   // Weighted cross-product X'WX and right-hand side X'Wy.
-  arma::mat info_a = arma::zeros<arma::mat>(p, p);
-  for (int i = 0; i < n_obs; i++) {
-    info_a += w(i) * (x.row(i).t() * x.row(i));
-  }
-  arma::vec u_rhs = arma::zeros<arma::vec>(p);
-  for (int i = 0; i < n_obs; i++) {
-    u_rhs += x.row(i).t() * w(i) * y(i);
-  }
+  const arma::mat info_a = x.t() * (x.each_col() % w);
+  const arma::vec u_rhs = x.t() * (w % y);
 
   // WLS solution, residuals, weighted RSS, and scaled information.
   const arma::vec beta = arma::solve(info_a, u_rhs);
