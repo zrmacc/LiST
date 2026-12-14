@@ -54,9 +54,9 @@ pScore <- function(
   if (method == "asymptotic") {
     p_val <- stats::pchisq(q = ts, df = k, lower.tail = FALSE)
   } else {
-    weights <- .RademacherWeights(n_obs = n_obs, n_perturb = n_perturb - 1)
+    weights <- .RademacherWeights(n_obs = n_obs, n_perturb = n_perturb)
     perturb_stats <- ScorePerturbation(
-      xa = g,
+      xa = qr.resid(qr(x), g),
       resid = resid,
       v = v,
       info_e_inv = score_out$info_e_inv,

@@ -39,6 +39,9 @@ FitLinReg <- function(
     colnames(x) <- "int"
   }
 
+  if (nrow(x) != n_obs) stop("Expected one design row per response.")
+  if (!is.null(w) && (length(w) != n_obs || any(!is.finite(w) | w < 0)))
+    stop("Supply one finite nonnegative weight per observation.")
   # Fit OLS or WLS depending on whether weights are provided.
   if (is.null(w)) {
     m <- FitOLS(y = y, x = x)

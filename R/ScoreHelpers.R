@@ -16,7 +16,7 @@
 #'
 #' @param perturb_stats Numeric vector of perturbed test statistics.
 #' @param ts Observed test statistic (scalar).
-#' @param n_perturb Total number of perturbations (including observed).
+#' @param n_perturb Number of random draws, excluding the observed statistic.
 #' @return Scalar p-value in (0, 1].
 #' @keywords internal
 .PerturbationPValue <- function(perturb_stats, ts, n_perturb) {

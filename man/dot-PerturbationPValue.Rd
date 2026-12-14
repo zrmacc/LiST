@@ -11,7 +11,7 @@
 
 \item{ts}{Observed test statistic (scalar).}
 
-\item{n_perturb}{Total number of perturbations (including observed).}
+\item{n_perturb}{Number of random draws, excluding the observed statistic.}
 }
 \value{
 Scalar p-value in (0, 1].

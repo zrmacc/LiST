@@ -68,6 +68,7 @@ wScore <- function(
   # Raw weighted statistic U' diag(w^2) U; then renormalize w so observed stat = 1.
   score_u <- MatIP(xa, as.matrix(m0$Resid))
   ts <- as.numeric(MatIP(score_u, as.matrix((w^2) * score_u)))
+  if (ts == 0) return(.ScoreResult(0, k, 1))
   w <- w / sqrt(ts)
   ts <- 1
 
@@ -77,14 +78,14 @@ wScore <- function(
     i_12 <- MatIP(xa, xb)
     i_22 <- (m0$Ibb) * m0$V
     schur_v <- SchurC(i_11, i_22, i_12)
-    xi <- m0$V * MatQF(diag(w), schur_v)
+    xi <- m0$V * MatQF(diag(w, nrow = k), schur_v)
     lambda <- eigen(x = xi, symmetric = TRUE, only.values = TRUE)$values
     lambda <- round(lambda, digits = 6)
     p_val <- CompQuadForm::davies(q = ts, lambda = lambda)$Qq
   } else {
-    weights <- .RademacherWeights(n_obs = length(y), n_perturb = n_perturb - 1)
+    weights <- .RademacherWeights(n_obs = length(y), n_perturb = n_perturb)
     perturb_stats <- ScorePerturbationWeighted(
-      xa = xa,
+      xa = qr.resid(qr(xb), xa),
       resid = m0$Resid,
       w = w,
       weights = weights
