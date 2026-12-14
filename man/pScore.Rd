@@ -17,16 +17,29 @@ pScore(m0, g, x, method = "asymptotic", n_perturb = 1000)
 
 \item{n_perturb}{Number of score perturbations.}
 }
+\value{
+A named vector containing the score statistic, degrees of freedom
+  and p-value.
+}
 \description{
 Performs a joint score test on the covariates in \code{g} using a previously
-fit null model \code{m0}.
+fit null model \code{m0}. For weighted least squares, the test uses
+the stored relative precisions for the score, nuisance projection and
+information. Both methods omit zero-weight rows. Supply \code{g} and
+\code{x} in the original row order, including those rows. The tested
+columns must add independent directions on the retained rows.
+Refit objects saved before LiST 0.2.0 to record the weights.
 }
 \examples{
+x <- matrix(1, 8, 1)
+g <- matrix(rep(0:1, 4), 8, 1)
+y <- c(1, 4, 3, 5, 2, 2, 6, 4)
+pScore(FitLinReg(y, x, w = 1:8), g, x)
 \dontrun{
 # Fit null model
 m0 <- FitLinReg(y = y, x = x)
 # Matrix to test for association
-g <- matrix(rnorm(2e3), nrow = 1e3)
+g <- matrix(rnorm(2 * length(y)), nrow = length(y))
 # Prefit model score test
 pScore(m0 = m0, g = g, x = x)
 # Standard score test

@@ -12,7 +12,7 @@
 
 <meta name="author" content="Zachary McCaw" />
 
-<meta name="date" content="2026-03-06" />
+<meta name="date" content="2026-12-14" />
 
 <title>Linear Score Tests</title>
 
@@ -341,7 +341,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 <h1 class="title toc-ignore">Linear Score Tests</h1>
 <h4 class="author">Zachary McCaw</h4>
-<h4 class="date">2026-03-06</h4>
+<h4 class="date">2026-12-14</h4>
 
 
 
@@ -356,7 +356,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 </div>
 <div id="setting" class="section level1">
 <h1>Setting</h1>
-<p>Consider the linear model</p>
+<p>For ordinary least squares, consider the linear model</p>
 <p><span class="math display">\[
 y = X\beta + \varepsilon, \qquad \varepsilon \sim \mathrm{N}(0, \sigma^2
 I_n),
@@ -383,9 +383,9 @@ is</p>
 <p><span class="math display">\[
 H_0 : \beta_1 = \beta_1^\dagger
 \]</span></p>
-<p>for a fixed reference value <span class="math inline">\(\beta_1^\dagger\)</span> (often <span class="math inline">\(\beta_1^\dagger = 0\)</span>). Under <span class="math inline">\(H_0\)</span>, the nuisance parameter <span class="math inline">\(\beta_2\)</span> is estimated by fitting the
-reduced model <span class="math inline">\(y = X_2 \beta_2 +
-\varepsilon\)</span>, yielding OLS estimate <span class="math inline">\(\hat{\beta}_2\)</span> and residuals <span class="math inline">\(\hat{r} = y - X_2 \hat{\beta}_2\)</span>.</p>
+<p>for a fixed reference value <span class="math inline">\(\beta_1^\dagger\)</span> (often zero). Fit the
+reduced model to the adjusted outcome <span class="math inline">\(y_0 =
+y-X_1\beta_1^\dagger\)</span>. The null residuals are <span class="math inline">\(\hat r=y_0-X_2\hat\beta_2\)</span>.</p>
 </div>
 <div id="score-vector-and-information" class="section level2">
 <h2>Score vector and information</h2>
@@ -395,8 +395,7 @@ at the null is</p>
 U = X_1^\top \hat{r}.
 \]</span></p>
 <p>The full-model Fisher information (scaled by <span class="math inline">\(\sigma^2\)</span>) has blocks <span class="math inline">\(I_{11} = X_1^\top X_1\)</span>, <span class="math inline">\(I_{12} = X_1^\top X_2\)</span>, and <span class="math inline">\(I_{22} = X_2^\top X_2\)</span>. The <em>efficient
-information</em> for <span class="math inline">\(\beta_1\)</span>
-(inverse of the asymptotic variance of the score under the null) is the
+information</em> for <span class="math inline">\(\beta_1\)</span> is the
 Schur complement</p>
 <p><span class="math display">\[
 \mathrm{I}_e = I_{11} - I_{12} I_{22}^{-1} I_{12}^\top.
@@ -416,12 +415,9 @@ obtained from the chi-squared distribution with <span class="math inline">\(k\)<
 </div>
 <div id="perturbation-based-p-values" class="section level2">
 <h2>Perturbation-based <span class="math inline">\(p\)</span>-values</h2>
-<p>When the asymptotic approximation is questionable, the package can
-compute a perturbation-based <span class="math inline">\(p\)</span>-value. Let <span class="math inline">\(w^{(1)}, \ldots, w^{(B)}\)</span> be i.i.d.
-Rademacher vectors (<span class="math inline">\(w_i \in \{-1,
-+1\}\)</span>). The perturbed score for replicate <span class="math inline">\(b\)</span> is <span class="math inline">\(U_b =
-X_1^\top (w^{(b)} \odot \hat{r})\)</span>, and the perturbed statistic
-is</p>
+<p>First remove the projection of <span class="math inline">\(X_1\)</span> onto <span class="math inline">\(X_2\)</span> to obtain <span class="math inline">\(Z\)</span>. For each replicate <span class="math inline">\(b\)</span>, draw a vector <span class="math inline">\(s_b\)</span> of independent random signs with
+equal probabilities. The perturbed score is <span class="math inline">\(U_b=Z^\top (s_b \odot \hat r)\)</span>, and the
+perturbed statistic is</p>
 <p><span class="math display">\[
 T_b = \frac{1}{\hat{\sigma}^2} \, U_b^\top \mathrm{I}_e^{-1} U_b.
 \]</span></p>
@@ -429,6 +425,31 @@ T_b = \frac{1}{\hat{\sigma}^2} \, U_b^\top \mathrm{I}_e^{-1} U_b.
 fraction of <span class="math inline">\(\{T, T_1, \ldots, T_B\}\)</span>
 that are <span class="math inline">\(\geq T\)</span> (including the
 observed <span class="math inline">\(T\)</span>).</p>
+</div>
+<div id="observation-weights-for-a-prefitted-model" class="section level2">
+<h2>Observation weights for a prefitted model</h2>
+<p><strong>FitLinReg</strong> accepts known relative precisions <span class="math inline">\(w_i\)</span>. On the positive-weight rows the
+errors are independent with covariance <span class="math inline">\(\sigma^2 W^{-1}\)</span>, where <span class="math inline">\(W=\mathrm{diag}(w_i)\)</span>. Unit weights
+recover ordinary least squares. If the null design has <span class="math inline">\(q\)</span> columns and <span class="math inline">\(n_+\)</span> observations have positive weights,
+the estimated scale is</p>
+<p><span class="math display">\[
+\hat\sigma^2 = \frac{\hat r^\top W\hat r}{n_+-q}.
+\]</span></p>
+<p>For <strong>pScore</strong>, let <span class="math inline">\(G\)</span> contain the covariates to test, with
+null coefficient zero. The adjusted design, scaled score and information
+are</p>
+<p><span class="math display">\[
+Z_W=G-X_2(X_2^\top W X_2)^{-1}X_2^\top W G,\qquad
+U=Z_W^\top W\hat r,\qquad
+\mathrm{I}_e=Z_W^\top WZ_W.
+\]</span></p>
+<p>Use the same statistic <span class="math inline">\(T\)</span> as
+above. For perturbations replace <span class="math inline">\(\hat
+r\)</span> in <span class="math inline">\(U\)</span> by <span class="math inline">\(s_b\odot\hat r\)</span>. Only retained
+observations receive random signs. The implementation multiplies each
+row by <span class="math inline">\(\sqrt{w_i}\)</span> and uses QR
+decomposition to project out the null design without constructing a
+dense weight matrix.</p>
 </div>
 <div id="weighted-score-test" class="section level2">
 <h2>Weighted score test</h2>
@@ -523,7 +544,7 @@ or perturbation-based.</p>
 ##     Score        df         p 
 ## 0.1647543 1.0000000 0.6848166 
 ##     Score        df         p 
-## 0.1647543 1.0000000 0.6543457 
+## 0.1647543 1.0000000 0.6533467
 ## 
 ## Score test of b2 = 0
 ##        Score           df            p 
@@ -535,7 +556,7 @@ or perturbation-based.</p>
 ##     Score        df         p 
 ## 2.0582910 2.0000000 0.3573121 
 ##     Score        df         p 
-## 2.0582910 2.0000000 0.3396603</code></pre>
+## 2.0582910 2.0000000 0.3356643</code></pre>
 </div>
 <div id="weighted-score-test-1" class="section level2">
 <h2>Weighted score test</h2>
@@ -588,6 +609,27 @@ weighted test rejects depends on the weight vector.</p>
 ## 1.0000000 2.0000000 0.6165647 
 ##     Score        df         p 
 ## 1.0000000 2.0000000 0.6123876</code></pre>
+</div>
+<div id="reusing-a-weighted-fit" class="section level2">
+<h2>Reusing a weighted fit</h2>
+<p>The weights in <strong>FitLinReg</strong> apply to observations. The
+weights in <strong>wScore</strong> apply to coefficients. With
+<strong>pScore</strong>, pass the original matrices in the same row
+order as the fit. Zero-weight observations keep their positions in
+predictions and raw residuals. Refit models saved before LiST 0.2.0
+because they lack weight information.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>precision <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="fl">0.5</span>, <span class="dv">2</span>, <span class="at">length.out =</span> n_obs)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>yw <span class="ot">&lt;-</span> eta <span class="sc">+</span> <span class="fu">rnorm</span>(n_obs, <span class="at">sd =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="fu">sqrt</span>(precision))</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>precision[<span class="dv">1</span>] <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>x0 <span class="ot">&lt;-</span> x[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>]</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>g <span class="ot">&lt;-</span> x[, <span class="dv">5</span>, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>prefit <span class="ot">&lt;-</span> <span class="fu">FitLinReg</span>(yw, x0, <span class="at">w =</span> precision)</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="fu">pScore</span>(prefit, g, x0)</span></code></pre></div>
+<pre><code>##     Score        df         p
+## 0.6558660 1.0000000 0.4180232</code></pre>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">pScore</span>(prefit, g, x0, <span class="at">method =</span> <span class="st">&quot;perturbation&quot;</span>, <span class="at">n_perturb =</span> <span class="dv">999</span>)</span></code></pre></div>
+<pre><code>##    Score       df        p
+## 0.655866 1.000000 0.436000</code></pre>
 </div>
 <div id="other-functions" class="section level2">
 <h2>Other functions</h2>

@@ -1,11 +1,17 @@
 # Purpose: Master fitting function for linear regression.
-# Updated: 2026-03-06.
+# Updated: 2026-12-14.
 
 #' Fit Linear Regression Model
 #'
 #' @param y Numeric outcome vector.
 #' @param x Numeric model matrix. Include an intercept.
-#' @param w Optional vector of known, observation-specific weights.
+#' @param w Optional numeric vector of known relative precisions. Independent
+#'   errors have variance \eqn{\sigma^2/w_i} on positive-weight rows.
+#'   Zero weights exclude rows from estimation. Residual degrees of freedom
+#'   equal the number of positive weights minus the number of design columns.
+#'   The design must have full rank on the retained rows.
+#' @return A \code{fit} object with predictions, raw residuals and, for
+#'   weighted fits, the supplied weights in original row order.
 #' @param sig Significance level, for CIs.
 #'
 #' @export
@@ -40,13 +46,28 @@ FitLinReg <- function(
   }
 
   if (nrow(x) != n_obs) stop("Expected one design row per response.")
-  if (!is.null(w) && (length(w) != n_obs || any(!is.finite(w) | w < 0)))
-    stop("Supply one finite nonnegative weight per observation.")
-  # Fit OLS or WLS depending on whether weights are provided.
   if (is.null(w)) {
     m <- FitOLS(y = y, x = x)
+    w <- numeric()
   } else {
-    m <- FitWLS(y = y, x = x, w = w)
+    if (!is.numeric(w) || !is.null(dim(w)) || length(w) != n_obs ||
+        any(!is.finite(w) | w < 0)) {
+      stop("Supply one finite nonnegative weight per observation.")
+    }
+    w <- as.numeric(w)
+    keep <- w > 0
+    if (sum(keep) <= ncol(x)) {
+      stop("Need more positive weights than design columns.")
+    }
+    # Fit only retained rows so the variance denominator is n_positive - p.
+    x_fit <- x[keep, , drop = FALSE]
+    if (qr(x_fit * sqrt(w[keep]))$rank < ncol(x)) {
+      stop("The positive-weight design must have full column rank.")
+    }
+    m <- FitWLS(y = y[keep], x = x_fit, w = w[keep])
+    if (!is.finite(m$V) || m$V <= 0) {
+      stop("Weighted residual variance must be positive and finite.")
+    }
   }
 
   # Extract coefficient vector and compute fitted values.
@@ -78,8 +99,9 @@ FitLinReg <- function(
     Coefficients = coef_frame,
     Eta = h,
     Information = info_j,
-    Residuals = m$Resid,
-    V = m$V
+    Residuals = if (length(w)) as.numeric(y) - h else m$Resid,
+    V = m$V,
+    Weights = w
   )
   return(out)
 }

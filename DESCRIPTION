@@ -1,6 +1,6 @@
 Package: LiST
 Title: Linear Score Tests
-Version: 0.1.0
+Version: 0.2.0
 Maintainer: Zachary McCaw <zmccaw@g.harvard.edu>
 Authors@R:
     person(given = "Zachary",

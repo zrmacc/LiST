@@ -1,5 +1,5 @@
 # Purpose: Private helpers for score test p-value and result construction.
-# Updated: 2026-03-06.
+# Updated: 2026-12-14.
 
 #' Rademacher perturbation weight matrix
 #'
@@ -20,7 +20,10 @@
 #' @return Scalar p-value in (0, 1].
 #' @keywords internal
 .PerturbationPValue <- function(perturb_stats, ts, n_perturb) {
-  (1 + sum(perturb_stats >= ts)) / (1 + n_perturb)
+  # Sign flips can reproduce the observed statistic exactly (e.g., all
+  # signs equal). Allow for roundoff across the two quadratic forms.
+  tol <- 128 * .Machine$double.eps * abs(ts)
+  (1 + sum(perturb_stats >= ts - tol)) / (1 + n_perturb)
 }
 
 #' Named score test result vector

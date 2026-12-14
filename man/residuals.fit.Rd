@@ -11,7 +11,8 @@
 
 \item{...}{Unused.}
 
-\item{type}{Either raw or pearson.}
+\item{type}{Either raw or pearson. Pearson residuals are scaled by
+\eqn{\sqrt{w_i}/\hat{\sigma}} and set to zero for excluded rows.}
 }
 \value{
 A numeric vector of residuals.

@@ -1,7 +1,7 @@
 
 # LiST: Linear Model Score Tests
 
-Zachary R. McCaw <br> Updated: 2026-03-06
+Zachary R. McCaw <br> Updated: 2026-12-14
 
 [![R-CMD-check](https://github.com/zrmacc/LiST/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/zrmacc/LiST/actions/workflows/R-CMD-check.yaml)
 
@@ -16,7 +16,7 @@ Zachary R. McCaw <br> Updated: 2026-03-06
 
 # Setting
 
-Consider the linear model
+For ordinary least squares, consider the linear model
 
 $$
 y = X\beta + \varepsilon, \qquad \varepsilon \sim \mathrm{N}(0, \sigma^2 I_n),
@@ -44,11 +44,9 @@ $$
 H_0 : \beta_1 = \beta_1^\dagger
 $$
 
-for a fixed reference value $\beta_1^\dagger$ (often
-$\beta_1^\dagger = 0$). Under $H_0$, the nuisance parameter $\beta_2$ is
-estimated by fitting the reduced model $y = X_2 \beta_2 + \varepsilon$,
-yielding OLS estimate $\hat{\beta}_2$ and residuals
-$\hat{r} = y - X_2 \hat{\beta}_2$.
+for a fixed reference value $\beta_1^\dagger$ (often zero). Fit the
+reduced model to the adjusted outcome $y_0 = y-X_1\beta_1^\dagger$. The
+null residuals are $\hat r=y_0-X_2\hat\beta_2$.
 
 ## Score vector and information
 
@@ -60,9 +58,8 @@ $$
 
 The full-model Fisher information (scaled by $\sigma^2$) has blocks
 $I_{11} = X_1^\top X_1$, $I_{12} = X_1^\top X_2$, and
-$I_{22} = X_2^\top X_2$. The *efficient information* for $\beta_1$
-(inverse of the asymptotic variance of the score under the null) is the
-Schur complement
+$I_{22} = X_2^\top X_2$. The *efficient information* for $\beta_1$ is
+the Schur complement
 
 $$
 \mathrm{I}_e = I_{11} - I_{12} I_{22}^{-1} I_{12}^\top.
@@ -83,11 +80,10 @@ degrees of freedom.
 
 ## Perturbation-based $p$-values
 
-When the asymptotic approximation is questionable, the package can
-compute a perturbation-based $p$-value. Let $w^{(1)}, \ldots, w^{(B)}$
-be i.i.d. Rademacher vectors ($w_i \in \{-1, +1\}$). The perturbed score
-for replicate $b$ is $U_b = X_1^\top (w^{(b)} \odot \hat{r})$, and the
-perturbed statistic is
+First remove the projection of $X_1$ onto $X_2$ to obtain $Z$. For each
+replicate $b$, draw a vector $s_b$ of independent random signs with
+equal probabilities. The perturbed score is
+$U_b=Z^\top (s_b \odot \hat r)$, and the perturbed statistic is
 
 $$
 T_b = \frac{1}{\hat{\sigma}^2} \, U_b^\top \mathrm{I}_e^{-1} U_b.
@@ -95,6 +91,33 @@ $$
 
 The perturbation $p$-value is the fraction of $\{T, T_1, \ldots, T_B\}$
 that are $\geq T$ (including the observed $T$).
+
+## Observation weights for a prefitted model
+
+**FitLinReg** accepts known relative precisions $w_i$. On the
+positive-weight rows the errors are independent with covariance
+$\sigma^2 W^{-1}$, where $W=\mathrm{diag}(w_i)$. Unit weights recover
+ordinary least squares. If the null design has $q$ columns and $n_+$
+observations have positive weights, the estimated scale is
+
+$$
+\hat\sigma^2 = \frac{\hat r^\top W\hat r}{n_+-q}.
+$$
+
+For **pScore**, let $G$ contain the covariates to test, with null
+coefficient zero. The adjusted design, scaled score and information are
+
+$$
+Z_W=G-X_2(X_2^\top W X_2)^{-1}X_2^\top W G,\qquad
+U=Z_W^\top W\hat r,\qquad
+\mathrm{I}_e=Z_W^\top WZ_W.
+$$
+
+Use the same statistic $T$ as above. For perturbations replace $\hat r$
+in $U$ by $s_b\odot\hat r$. Only retained observations receive random
+signs. The implementation multiplies each row by $\sqrt{w_i}$ and uses
+QR decomposition to project out the null design without constructing a
+dense weight matrix.
 
 ## Weighted score test
 
@@ -190,7 +213,7 @@ cat("\n")
     ##     Score        df         p 
     ## 0.1647543 1.0000000 0.6848166 
     ##     Score        df         p 
-    ## 0.1647543 1.0000000 0.6543457 
+    ## 0.1647543 1.0000000 0.6533467
     ## 
     ## Score test of b2 = 0
     ##        Score           df            p 
@@ -202,7 +225,7 @@ cat("\n")
     ##     Score        df         p 
     ## 2.0582910 2.0000000 0.3573121 
     ##     Score        df         p 
-    ## 2.0582910 2.0000000 0.3396603
+    ## 2.0582910 2.0000000 0.3356643
 
 ## Weighted score test
 
@@ -259,6 +282,34 @@ wScore(
     ## 1.0000000 2.0000000 0.6165647 
     ##     Score        df         p 
     ## 1.0000000 2.0000000 0.6123876
+
+## Reusing a weighted fit
+
+The weights in **FitLinReg** apply to observations. The weights in
+**wScore** apply to coefficients. With **pScore**, pass the original
+matrices in the same row order as the fit. Zero-weight observations keep
+their positions in predictions and raw residuals. Refit models saved
+before LiST 0.2.0 because they lack weight information.
+
+``` r
+precision <- seq(0.5, 2, length.out = n_obs)
+yw <- eta + rnorm(n_obs, sd = 1 / sqrt(precision))
+precision[1] <- 0
+x0 <- x[, 1:4]
+g <- x[, 5, drop = FALSE]
+prefit <- FitLinReg(yw, x0, w = precision)
+pScore(prefit, g, x0)
+```
+
+    ##     Score        df         p
+    ## 0.6558660 1.0000000 0.4180232
+
+``` r
+pScore(prefit, g, x0, method = "perturbation", n_perturb = 999)
+```
+
+    ##    Score       df        p
+    ## 0.655866 1.000000 0.436000
 
 ## Other functions
 

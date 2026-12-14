@@ -18,6 +18,8 @@ Defines the object class returned by fitting functions.
 
 \item{\code{Residuals}}{Outcome residuals.}
 
-\item{\code{V}}{Residual variance.}
+\item{\code{V}}{Residual variance scale estimated using positive-weight rows.}
+
+\item{\code{Weights}}{Relative precisions in input order, or an empty numeric vector for OLS.}
 }}
 

@@ -11,9 +11,17 @@ FitLinReg(y, x = NULL, w = NULL, sig = 0.05)
 
 \item{x}{Numeric model matrix. Include an intercept.}
 
-\item{w}{Optional vector of known, observation-specific weights.}
+\item{w}{Optional numeric vector of known relative precisions. Independent
+errors have variance \eqn{\sigma^2/w_i} on positive-weight rows.
+Zero weights exclude rows from estimation. Residual degrees of freedom
+equal the number of positive weights minus the number of design columns.
+The design must have full rank on the retained rows.}
 
 \item{sig}{Significance level, for CIs.}
+}
+\value{
+A \code{fit} object with predictions, raw residuals and, for
+  weighted fits, the supplied weights in original row order.
 }
 \description{
 Fit Linear Regression Model

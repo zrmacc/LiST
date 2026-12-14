@@ -6,7 +6,8 @@
 #' @slot Eta Linear predictors.
 #' @slot Information Information.
 #' @slot Residuals Outcome residuals.
-#' @slot V Residual variance.
+#' @slot V Residual variance scale estimated using positive-weight rows.
+#' @slot Weights Relative precisions in input order, or an empty numeric vector for OLS.
 #' @name fit-class
 #' @rdname fit-class
 #' @exportClass fit
@@ -18,11 +19,20 @@ setClass(
     Eta = "vector",
     Information = "matrix",
     Residuals = "vector",
-    V = "numeric"
+    V = "numeric",
+    Weights = "numeric"
   )
 )
-########################
 
+# Older fits lack the metadata needed to distinguish WLS from OLS.
+.FitWeights <- function(object) {
+  if (is.null(attr(object, "Weights", exact = TRUE))) {
+    stop("Refit with FitLinReg() to record observation weights.")
+  }
+  object@Weights
+}
+
+########################
 # Print method.
 
 ########################
@@ -128,7 +138,8 @@ predict.fit <- function(object, ..., x = NULL) {
 #'
 #' @param object A \code{fit} object.
 #' @param ... Unused.
-#' @param type Either raw or pearson.
+#' @param type Either raw or pearson. Pearson residuals are scaled by
+#'   \eqn{\sqrt{w_i}/\hat{\sigma}} and set to zero for excluded rows.
 #' @export
 #' @return A numeric vector of residuals.
 
@@ -139,8 +150,12 @@ residuals.fit <- function(object, ..., type = "raw") {
   if (type == "raw") {
     out <- raw
   } else {
-    scale_val <- sqrt(object@V)
-    out <- raw / scale_val
+    w <- .FitWeights(object)
+    out <- raw / sqrt(object@V)
+    if (length(w)) {
+      out <- out * sqrt(w)
+      out[w == 0] <- 0
+    }
   }
   return(out)
 }
